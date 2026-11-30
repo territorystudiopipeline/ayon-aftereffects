@@ -27,6 +27,7 @@ from ayon_aftereffects import AFTEREFFECTS_ADDON_ROOT
 from .launch_logic import get_stub
 from .scripts import run_scripts
 from .ws_stub import ConnectionNotEstablishedYet
+from . import studio_tools
 
 log = Logger.get_logger(__name__)
 
@@ -73,6 +74,8 @@ class AfterEffectsHost(HostBase, IWorkfileHost, ILoadHost, IPublishHost):
 
         register_loader_plugin_path(LOAD_PATH)
         register_creator_plugin_path(CREATE_PATH)
+        # Studio creators from the environment (studio_tools.py)
+        studio_tools.register_plugin_paths(register_creator_plugin_path)
         register_workfile_build_plugin_path(WORKFILE_BUILD_PATH)
         register_inventory_action_path(INVENTORY_PATH)
 

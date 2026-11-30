@@ -14,6 +14,15 @@ class ProductTypeItemModel(BaseSettingsModel):
 
 
 class CreateRenderPlugin(BaseSettingsModel):
+    enabled: bool = SettingsField(
+        True,
+        title="Enabled",
+        description=(
+            "Turn off to hide this creator, e.g. when a studio creator "
+            "replaces it. A studio creator may read the other values here "
+            "(product types, review, variants) and stay on."
+        )
+    )
     mark_for_review: bool = SettingsField(True, title="Review")
     default_variants: list[str] = SettingsField(
         default_factory=list,

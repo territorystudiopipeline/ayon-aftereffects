@@ -54,6 +54,7 @@ DEFAULT_AFTEREFFECTS_SETTING = {
     "auto_open_panel": True,
     "create": {
         "RenderCreator": {
+            "enabled": True,
             "mark_for_review": True,
             "default_variants": ["Main"],
             "force_setting_values": True,

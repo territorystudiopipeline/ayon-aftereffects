@@ -27,7 +27,7 @@ from ayon_core.tools.utils import get_ayon_qt_app
 from ayon_core.pipeline.context_tools import get_current_context
 from ayon_core.pipeline.workfile import save_next_version
 
-from ayon_aftereffects.api import ae_host_tools
+from ayon_aftereffects.api import ae_host_tools, studio_tools
 
 from .webserver import WebServerTool
 from .ws_stub import get_stub
@@ -494,6 +494,25 @@ class AfterEffectsRoute(WebSocketRoute):
 
     async def experimental_tools_route(self):
         self._tool_route("experimental_tools")
+
+    # studio tools (TS_AYON_AE_TOOLS, see studio_tools.py)
+    async def get_studio_tools(self):
+        """The studio tools' buttons for the panel: [{"id", "label"}]."""
+        return studio_tools.tools_for_panel()
+
+    async def studio_tool_route(self, tool_id):
+        """Run a studio tool on the main thread."""
+        def _run():
+            try:
+                studio_tools.run_tool(tool_id)
+            except Exception:
+                log.error("Studio tool %s failed:\n%s",
+                          tool_id, traceback.format_exc())
+
+        ProcessLauncher.execute_in_main_thread(_run)
+
+        # Required return statement.
+        return "nothing"
 
     def _tool_route(self, _tool_name):
         """The address accessed when clicking on the buttons."""

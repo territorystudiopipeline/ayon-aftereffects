@@ -88,8 +88,11 @@ $(function () {
         }
     }, 250);
 
-    $("#content button[data-route]").each(function () {
-        var $button = $(this);
+    /**
+     * Wire a button to its route. ``args`` (optional) are passed to the
+     * route as keyword arguments.
+     */
+    function bindRoute($button, args) {
         var $label = $button.find(".btn-label");
         var label = $label.text();
 
@@ -114,7 +117,8 @@ $(function () {
                 $label.text(label);
             }
 
-            RPC.call("AfterEffects." + $button.data("route")).then(
+            var route = "AfterEffects." + $button.data("route");
+            (args ? RPC.call(route, args) : RPC.call(route)).then(
                 done,
                 function (error) {
                     done();
@@ -122,7 +126,51 @@ $(function () {
                 }
             );
         });
+    }
+
+    $("#content button[data-route]").each(function () {
+        bindRoute($(this));
     });
+
+    /**
+     * Studio tools (TS_AYON_AE_TOOLS, studio_tools.py): one button each in
+     * the Studio Tools group, rebuilt on every connect. The group stays
+     * hidden when there are none.
+     */
+    var $studioGroup = $("#studio-tools-group");
+    var $studioTools = $("#studio-tools");
+
+    function loadStudioTools() {
+        RPC.call("AfterEffects.get_studio_tools").then(function (tools) {
+            $studioTools.empty();
+            tools = tools || [];
+            $.each(tools, function (index, tool) {
+                var $button = $("<button type='button' class='hostFontSize'></button>")
+                    .attr("data-route", "studio_tool_route")
+                    .attr("data-busy", "Opening...");
+                $button.append(
+                    "<svg class='btn-icon'><use href='#i-run' /></svg>");
+                $button.append($("<span class='btn-label'></span>").text(tool.label));
+                $studioTools.append($button);
+                bindRoute($button, {tool_id: tool.id});
+            });
+            $studioGroup.prop("hidden", tools.length === 0);
+        }, function (error) {
+            $studioGroup.prop("hidden", true);
+            setStatus("Studio tools: " + errorText(error), true);
+        });
+    }
+
+    var studioWiring = window.setInterval(function () {
+        if (!window.RPC || !RPC.addEventListener) {
+            return;
+        }
+        window.clearInterval(studioWiring);
+        RPC.addEventListener("onconnect", loadStudioTools);
+        if (rpcState() === "OPEN") {
+            loadStudioTools();
+        }
+    }, 250);
 });
 
 /**
