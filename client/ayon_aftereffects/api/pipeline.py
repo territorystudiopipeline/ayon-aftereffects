@@ -81,6 +81,9 @@ class AfterEffectsHost(HostBase, IWorkfileHost, ILoadHost, IPublishHost):
 
         register_event_callback("application.launched", on_application_launch)
         register_event_callback("workfile.opened", on_workfile_opened)
+        # Studio hooks from the environment (studio_tools.py)
+        register_event_callback("workfile.opened", studio_tools.run_workfile_hooks)
+        register_event_callback("workfile.saved", studio_tools.run_workfile_hooks)
 
     def get_workfile_extensions(self):
         return [".aep"]

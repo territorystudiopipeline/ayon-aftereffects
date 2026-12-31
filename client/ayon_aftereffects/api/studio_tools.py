@@ -17,7 +17,14 @@ launch) add themselves without changing this addon:
     host is installed. Publish plugins don't need this: pyblish already reads
     ``PYBLISHPLUGINPATH``.
 
-Nothing here runs when neither variable is set.
+``TS_AYON_AE_ON_WORKFILE``
+    Functions to call after a work file is opened or saved, ``os.pathsep``
+    separated, each ``package.module.function``, e.g.
+    ``ts_ae_project_tools.integrations.ayon.launch.offer_setup``. They run on
+    the main thread, in order; one that fails is logged and the rest still
+    run.
+
+Nothing here runs when none of these variables is set.
 """
 from __future__ import annotations
 
@@ -31,7 +38,9 @@ log = logging.getLogger(__name__)
 
 TOOLS_ENV = "TS_AYON_AE_TOOLS"
 CREATE_PATHS_ENV = "TS_AYON_CREATE_PATHS"
+WORKFILE_HOOKS_ENV = "TS_AYON_AE_ON_WORKFILE"
 
+_FUNCTION_RE = re.compile(r"^\s*(?P<module>\w+(?:\.\w+)*)\.(?P<function>\w+)\s*$")
 _ENTRY_RE = re.compile(
     r"^\s*(?P<label>[^=]+?)\s*=\s*(?P<module>\w+(?:\.\w+)*)\.(?P<function>\w+)\s*$"
 )
@@ -112,3 +121,36 @@ def register_plugin_paths(register_creator_plugin_path) -> list[str]:
         register_creator_plugin_path(path)
         log.info("Registered studio creator plugins: %s", path)
     return paths
+
+
+def workfile_hooks(value: str | None = None) -> list[tuple[str, str]]:
+    """``(module, function)`` for each ``TS_AYON_AE_ON_WORKFILE`` entry.
+
+    Entries that don't parse are logged and skipped; repeats keep the first.
+    """
+    if value is None:
+        value = os.environ.get(WORKFILE_HOOKS_ENV)
+    hooks = []
+    for entry in _split(value):
+        match = _FUNCTION_RE.match(entry)
+        if not match:
+            log.warning("Ignoring %s entry %r: expected package.module.function",
+                        WORKFILE_HOOKS_ENV, entry)
+            continue
+        hook = (match.group("module"), match.group("function"))
+        if hook not in hooks:
+            hooks.append(hook)
+    return hooks
+
+
+def run_workfile_hooks():
+    """Call the ``TS_AYON_AE_ON_WORKFILE`` functions (work file opened or saved).
+
+    Never raises: a failing hook mustn't get in the way of opening or saving.
+    """
+    for module_name, function in workfile_hooks():
+        try:
+            module = importlib.import_module(module_name)
+            getattr(module, function)()
+        except Exception:
+            log.exception("Work file hook %s.%s failed", module_name, function)

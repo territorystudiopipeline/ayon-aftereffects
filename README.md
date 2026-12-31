@@ -51,6 +51,7 @@ the After Effects launch). Nothing changes unless these environment variables ar
 | Variable | What it does |
 |---|---|
 | `TS_AYON_AE_TOOLS` | Panel buttons in a **Studio Tools** group, path-separator separated, each `Label=package.module.function` (the last dotted part is the function; no `:`, which is the separator on Linux and macOS). A click imports the module and calls the function on the main thread. The group is hidden when there are none. |
+| `TS_AYON_AE_ON_WORKFILE` | Functions to call after a work file is opened or saved, path-separator separated, each `package.module.function`. They run on the main thread, in order; one that fails is logged and the rest still run. |
 | `TS_AYON_CREATE_PATHS` | Creator plugin folders, registered when the host is installed (registering a folder twice is harmless). Publish plugins don't need this: pyblish reads `PYBLISHPLUGINPATH`. |
 
 Settings: **Create Render** (`aftereffects/create/RenderCreator`) has an **Enabled** switch, to turn
